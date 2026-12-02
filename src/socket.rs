@@ -16,6 +16,8 @@ use std::net::Ipv6Addr;
 use std::net::{self, Ipv4Addr, Shutdown};
 #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
 use std::os::fd::{FromRawFd, IntoRawFd};
+#[cfg(target_os = "poweros")]
+use std::os::poweros::net::{FromRawSocket, IntoRawSocket};
 #[cfg(windows)]
 use std::os::windows::io::{FromRawSocket, IntoRawSocket};
 use std::time::Duration;
@@ -222,6 +224,8 @@ impl Socket {
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {}
             #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
             Err(ref e) if e.raw_os_error() == Some(libc::EINPROGRESS) => {}
+            #[cfg(target_os = "poweros")]
+            Err(ref e) if e.raw_os_error() == Some(sys::EINPROGRESS) => {}
             Err(e) => return Err(e),
         }
 
@@ -367,7 +371,11 @@ impl Socket {
     /// On Windows it is not possible retrieve the nonblocking mode status.
     #[cfg(all(
         feature = "all",
-        any(unix, all(target_os = "wasi", not(target_env = "p1")))
+        any(
+            unix,
+            all(target_os = "wasi", not(target_env = "p1")),
+            target_os = "poweros"
+        )
     ))]
     pub fn nonblocking(&self) -> io::Result<bool> {
         sys::nonblocking(self.as_raw())
@@ -2241,6 +2249,7 @@ impl Socket {
             windows,
             target_os = "haiku",
             target_os = "openbsd",
+            target_os = "poweros",
             target_os = "vita"
         ))
     ))]

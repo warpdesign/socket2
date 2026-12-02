@@ -4,6 +4,8 @@ use std::mem::ManuallyDrop;
 use std::ops::Deref;
 #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
 use std::os::fd::{AsFd, AsRawFd, FromRawFd};
+#[cfg(target_os = "poweros")]
+use std::os::poweros::net::{AsRawSocket, FromRawSocket};
 #[cfg(windows)]
 use std::os::windows::io::{AsRawSocket, AsSocket, FromRawSocket};
 
@@ -103,6 +105,23 @@ where
     fn from(socket: &'s S) -> Self {
         let socket = socket.as_socket().as_raw_socket();
         assert!(socket != windows_sys::Win32::Networking::WinSock::INVALID_SOCKET as _);
+        SockRef {
+            socket: ManuallyDrop::new(unsafe { Socket::from_raw_socket(socket) }),
+            _lifetime: PhantomData,
+        }
+    }
+}
+
+/// On PowerOS, a socket of std's or of this crate's, by its descriptor.
+#[cfg(target_os = "poweros")]
+impl<'s, S> From<&'s S> for SockRef<'s>
+where
+    S: AsRawSocket,
+{
+    /// See the `From<&impl AsFd>` implementation.
+    fn from(socket: &'s S) -> Self {
+        let socket = socket.as_raw_socket();
+        assert!(socket >= 0);
         SockRef {
             socket: ManuallyDrop::new(unsafe { Socket::from_raw_socket(socket) }),
             _lifetime: PhantomData,
