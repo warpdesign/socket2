@@ -326,7 +326,11 @@ impl SockAddr {
                 ip,
                 port,
                 addr.sin6_flowinfo,
-                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+                #[cfg(any(
+                    unix,
+                    all(target_os = "wasi", not(target_env = "p1")),
+                    target_os = "poweros"
+                ))]
                 addr.sin6_scope_id,
                 #[cfg(windows)]
                 unsafe {
@@ -400,6 +404,7 @@ impl From<SocketAddrV4> for SockAddr {
             target_os = "netbsd",
             all(target_os = "nto", not(target_env = "nto71_iosock")),
             target_os = "openbsd",
+            target_os = "poweros",
             target_os = "tvos",
             target_os = "vxworks",
             target_os = "watchos",
@@ -421,7 +426,11 @@ impl From<SocketAddrV6> for SockAddr {
             storage.sin6_port = addr.port().to_be();
             storage.sin6_addr = crate::sys::to_in6_addr(addr.ip());
             storage.sin6_flowinfo = addr.flowinfo();
-            #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+            #[cfg(any(
+                unix,
+                all(target_os = "wasi", not(target_env = "p1")),
+                target_os = "poweros"
+            ))]
             {
                 storage.sin6_scope_id = addr.scope_id();
             }
@@ -444,6 +453,7 @@ impl From<SocketAddrV6> for SockAddr {
             target_os = "netbsd",
             all(target_os = "nto", not(target_env = "nto71_iosock")),
             target_os = "openbsd",
+            target_os = "poweros",
             target_os = "tvos",
             target_os = "vxworks",
             target_os = "watchos",

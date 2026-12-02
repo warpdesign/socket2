@@ -113,7 +113,7 @@ macro_rules! from {
                 unsafe {
                     <$for>::from_raw_fd(socket.into_raw_fd())
                 }
-                #[cfg(windows)]
+                #[cfg(any(windows, target_os = "poweros"))]
                 unsafe {
                     <$for>::from_raw_socket(socket.into_raw_socket())
                 }
@@ -181,9 +181,15 @@ mod sockref;
     path = "sys/unix.rs"
 )]
 #[cfg_attr(windows, path = "sys/windows.rs")]
+#[cfg_attr(target_os = "poweros", path = "sys/poweros.rs")]
 mod sys;
 
-#[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
+#[cfg(not(any(
+    windows,
+    unix,
+    all(target_os = "wasi", not(target_env = "p1")),
+    target_os = "poweros"
+)))]
 compile_error!("Socket2 doesn't support the compile target");
 
 use sys::c_int;
